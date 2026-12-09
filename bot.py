@@ -65,6 +65,33 @@ db.execute(
         status        text default 'pending' -- pending | processed | failed
     )"""
 )
+
+# Full-text index over entries (SQLite FTS5). "External content": the text lives once,
+# in entries; the index only stores search data. porter = match word forms
+# (migrating ~ migration); triggers keep the index in step with every insert/update/delete.
+_fts_exists = db.execute(
+    "select 1 from sqlite_master where type='table' and name='entries_fts'").fetchone()
+db.executescript("""
+    create virtual table if not exists entries_fts using fts5(
+        title, content, raw_text, tags,
+        content='entries', content_rowid='id', tokenize='porter unicode61');
+    create trigger if not exists entries_fts_ai after insert on entries begin
+        insert into entries_fts(rowid, title, content, raw_text, tags)
+        values (new.id, new.title, new.content, new.raw_text, new.tags);
+    end;
+    create trigger if not exists entries_fts_ad after delete on entries begin
+        insert into entries_fts(entries_fts, rowid, title, content, raw_text, tags)
+        values ('delete', old.id, old.title, old.content, old.raw_text, old.tags);
+    end;
+    create trigger if not exists entries_fts_au after update on entries begin
+        insert into entries_fts(entries_fts, rowid, title, content, raw_text, tags)
+        values ('delete', old.id, old.title, old.content, old.raw_text, old.tags);
+        insert into entries_fts(rowid, title, content, raw_text, tags)
+        values (new.id, new.title, new.content, new.raw_text, new.tags);
+    end;
+""")
+if not _fts_exists:  # first start after upgrade: index the rows already saved
+    db.execute("insert into entries_fts(entries_fts) values ('rebuild')")
 db.commit()
 
 
@@ -193,10 +220,14 @@ ANSWER_SYSTEM = (
 QA_TOOLS = [
     {
         "name": "search_entries",
-        "description": "Search saved notes. Matches any of the words in `query` against title, "
-                       "content and raw text; optionally filter by category or tag. "
-                       "Returns up to 10 notes, best matches first. Use an empty query with a "
-                       "category or tag to list notes.",
+        "description": "Full-text search over saved notes (title, content, raw text, tags). "
+                       "Matches any of the words in `query`, including other forms of a word "
+                       "(migrating finds migration); rare words and title/tag matches rank "
+                       "highest. Put \"exact phrases\" in double quotes; joined tokens like "
+                       "auth-service or db.pool.max are matched as phrases. Synonyms are NOT "
+                       "matched, so if results are thin, search again with other words. "
+                       "Optionally filter by category or tag. Returns up to 10 notes, best "
+                       "first. Use an empty query with a category or tag to list the newest notes.",
         "input_schema": {
             "type": "object",
             "properties": {
@@ -224,32 +255,65 @@ QA_TOOLS = [
 ]
 
 
+STOPWORDS = {
+    "a", "an", "and", "are", "as", "at", "be", "by", "can", "did", "do", "does", "for",
+    "from", "has", "have", "how", "i", "if", "in", "is", "it", "me", "my", "of", "on",
+    "or", "should", "so", "that", "the", "this", "to", "was", "we", "what", "when",
+    "where", "which", "who", "why", "with", "you",
+}
+
+# column weights for bm25 ranking: title, content, raw_text, tags
+BM25_WEIGHTS = "10.0, 4.0, 1.0, 6.0"
+
+
+def fts_query(query: str) -> str:
+    """Turn free text into a safe FTS5 query: terms ORed together, best matches ranked first.
+    "quoted text" and joined tokens (auth-service, db.pool.max, values-eu.yaml) become
+    exact phrases; every term is quoted, so user text can't inject FTS5 syntax."""
+    terms: list[str] = []
+    phrases = re.findall(r'"([^"]*)"', query)
+    rest = re.sub(r'"[^"]*"', " ", query).replace('"', " ")  # stray quote: keep its words
+    for chunk in phrases + rest.split():
+        toks = re.findall(r"[a-z0-9]+", chunk.lower())
+        if len(toks) == 1 and toks[0] in STOPWORDS:
+            continue
+        term = '"' + " ".join(toks) + '"' if toks else ""
+        if term and term not in terms:
+            terms.append(term)
+    return " OR ".join(terms)
+
+
 def search_entries(query: str, category: str | None = None, tag: str | None = None,
                    exclude_ts: str | None = None) -> list[dict]:
-    words = [w for w in re.findall(r"[a-z0-9]+", query.lower()) if len(w) > 2]
-    sql = ("select slack_ts, created_at, title, content, raw_text, category, tags "
-           "from entries where 1=1")
+    """Full-text search over notes, ranked by BM25 (rare words and title/tag hits count most).
+    An empty query with a category or tag lists the newest matching notes instead."""
+    match = fts_query(query)
     params: list = []
+    if match:
+        sql = ("select e.created_at, e.title, e.content, e.raw_text, e.category, e.tags "
+               "from entries_fts join entries e on e.id = entries_fts.rowid "
+               "where entries_fts match ?")
+        params.append(match)
+    elif category or tag:
+        sql = ("select e.created_at, e.title, e.content, e.raw_text, e.category, e.tags "
+               "from entries e where 1=1")
+    else:
+        return []
     if exclude_ts:
-        sql += " and slack_ts != ?"
+        sql += " and e.slack_ts != ?"
         params.append(exclude_ts)
     if category:
-        sql += " and category = ?"
+        sql += " and e.category = ?"
         params.append(category)
     if tag:
-        sql += " and tags like ?"
-        params.append(f'%"{tag.lower()}"%')
-    rows = db.execute(sql, params).fetchall()
-    results = []
-    for ts, created, title, content, raw, cat, tags in rows:
-        haystack = f"{title or ''} {content or ''} {raw} {tags}".lower()
-        score = sum(w in haystack for w in words)
-        if words and score == 0:
-            continue
-        results.append((score, {"created_at": created, "title": title, "category": cat,
-                                "tags": json.loads(tags or "[]"), "content": content or raw}))
-    results.sort(key=lambda r: r[0], reverse=True)
-    return [r for _, r in results[:10]]
+        sql += " and e.tags like ?"
+        params.append(f'%"{tag.strip().lstrip("#").lower()}"%')
+    sql += (f" order by bm25(entries_fts, {BM25_WEIGHTS})" if match
+            else " order by e.created_at desc, e.id desc")
+    sql += " limit 10"
+    return [{"created_at": created, "title": title, "category": cat,
+             "tags": json.loads(tags or "[]"), "content": content or raw}
+            for created, title, content, raw, cat, tags in db.execute(sql, params)]
 
 
 def list_docs() -> list[dict]:

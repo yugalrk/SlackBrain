@@ -26,7 +26,7 @@ Engineers post things like *"auth-service returned 502s during the EU rollout be
 
 | Tool | Does |
 |---|---|
-| `search_entries` | keyword search over logged notes, optional category/tag filter, top 10 |
+| `search_entries` | SQLite FTS5 full-text search over logged notes, BM25-ranked (title and tag hits weigh most), word stemming, exact phrases; optional category/tag filter, top 10 |
 | `list_docs` | lists the files in `knowledge/` |
 | `read_doc` | reads one file from `knowledge/` (exact file names only, so no `../` escapes) |
 
@@ -92,7 +92,7 @@ Then post a new finding (for example *"TIL redis 7.2 upgrade needs the new ACL c
 | Today | Next |
 |---|---|
 | SQLite, tags as JSON text | Postgres (e.g. Supabase) with `text[]` tags, service-role key server-side only |
-| Keyword search | Hybrid search with pgvector embeddings |
+| FTS5 full-text search (no synonyms) | Hybrid search: full-text plus pgvector embeddings |
 | Claude calls inside the Slack handler | Background queue with retries, so bursts don't block event handling |
 | One channel | Several channels (`#incidents`, `#eng-til`), per-channel access rules |
 | Text only | File attachments (logs, screenshots, PDFs) processed into the hub |
