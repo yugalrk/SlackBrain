@@ -1,0 +1,9 @@
+# secrets
+.env
+
+# local data (SQLite knowledge store)
+data/*.db
+
+# python
+__pycache__/
+.venv/
