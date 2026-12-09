@@ -1,9 +1,22 @@
 # secrets
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+credentials*.json
+secrets*.json
 
-# local data (SQLite knowledge store)
-data/*.db
+# local data (SQLite knowledge store, incl. -journal/-wal/-shm sidecars)
+data/
+
+# logs (may contain raw Slack message text)
+*.log
 
 # python
 __pycache__/
 .venv/
+
+# personal Claude Code settings
+.claude/settings.local.json
