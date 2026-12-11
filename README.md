@@ -48,6 +48,8 @@ SlackBrain/
 ├── docs/
 │   └── architecture.svg
 ├── data/                SQLite database (git-ignored, created on start)
+├── .claude/
+│   └── settings.json    blocks Claude Code from reading .env and data/
 ├── .env.example
 └── pyproject.toml       managed with uv
 ```
@@ -68,7 +70,7 @@ Model and effort are configurable in `.env` (`CLAUDE_MODEL`, default `claude-son
 
 ## Demo script
 
-Post these in the channel after seeding. Each answer needs both logged notes and `knowledge/` docs:
+Post these in the channel after seeding. Most answers need both logged notes and `knowledge/` docs:
 
 | Ask | Should combine |
 |---|---|

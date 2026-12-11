@@ -1,97 +1,54 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="640" viewBox="0 0 1040 640" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="350" viewBox="0 0 820 350" font-family="Segoe UI, Helvetica, Arial, sans-serif">
   <defs>
-    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
-      <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#333"/>
     </marker>
   </defs>
-  <rect width="1040" height="640" fill="#ffffff"/>
+  <rect width="820" height="350" fill="#fff"/>
 
-  <text x="40" y="44" font-size="24" font-weight="600" fill="#0f172a">Engineering &amp; Incident Knowledge Hub</text>
-  <text x="40" y="70" font-size="14" fill="#64748b">Engineers drop findings in Slack. The bot files them, and answers questions from logged notes + runbooks/postmortems.</text>
+  <text x="20" y="32" font-size="16" font-weight="600" fill="#222">SlackBrain</text>
 
-  <!-- process boundary -->
-  <rect x="250" y="96" width="760" height="380" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-dasharray="6 5"/>
-  <text x="268" y="120" font-size="13" fill="#64748b">bot.py, one local process (no public URL: outbound WebSocket only)</text>
-
-  <!-- Slack -->
-  <rect x="30" y="180" width="190" height="170" rx="12" fill="#ede9fe" stroke="#7c3aed"/>
-  <text x="125" y="212" font-size="17" font-weight="600" fill="#4c1d95" text-anchor="middle">#eng-knowledge-hub</text>
-  <text x="44" y="242" font-size="12.5" fill="#4c1d95">capture:</text>
-  <text x="44" y="260" font-size="12.5" fill="#4c1d95" font-style="italic">"auth 502s in EU: pool</text>
-  <text x="44" y="276" font-size="12.5" fill="#4c1d95" font-style="italic"> max was 20, bumped to 80"</text>
-  <text x="44" y="302" font-size="12.5" fill="#4c1d95">ask:</text>
-  <text x="44" y="320" font-size="12.5" fill="#4c1d95" font-style="italic">"why did auth fail last</text>
-  <text x="44" y="336" font-size="12.5" fill="#4c1d95" font-style="italic"> month?"</text>
-
-  <!-- Bolt -->
-  <rect x="285" y="200" width="180" height="120" rx="12" fill="#e0f2fe" stroke="#0284c7"/>
-  <text x="375" y="236" font-size="17" font-weight="600" fill="#0c4a6e" text-anchor="middle">Slack Bolt</text>
-  <text x="375" y="260" font-size="13" fill="#0c4a6e" text-anchor="middle">Socket Mode</text>
-  <text x="375" y="280" font-size="13" fill="#0c4a6e" text-anchor="middle">skips bots/edits/joins</text>
-  <text x="375" y="300" font-size="13" fill="#0c4a6e" text-anchor="middle">slack_ts = idempotency key</text>
-
-  <!-- SQLite -->
-  <rect x="530" y="140" width="210" height="130" rx="12" fill="#dcfce7" stroke="#16a34a"/>
-  <text x="635" y="172" font-size="17" font-weight="600" fill="#14532d" text-anchor="middle">SQLite: entries</text>
-  <text x="635" y="196" font-size="13" fill="#14532d" text-anchor="middle">raw saved first (pending)</text>
-  <text x="635" y="216" font-size="13" fill="#14532d" text-anchor="middle">then title, content,</text>
-  <text x="635" y="236" font-size="13" fill="#14532d" text-anchor="middle">category, tags</text>
-  <text x="635" y="256" font-size="13" fill="#14532d" text-anchor="middle">status: processed | failed</text>
-
-  <!-- Claude classify -->
-  <rect x="790" y="140" width="200" height="130" rx="12" fill="#ffedd5" stroke="#ea580c"/>
-  <text x="890" y="172" font-size="17" font-weight="600" fill="#7c2d12" text-anchor="middle">Claude: file it</text>
-  <text x="890" y="196" font-size="13" fill="#7c2d12" text-anchor="middle">JSON schema output</text>
-  <text x="890" y="218" font-size="12.5" fill="#7c2d12" text-anchor="middle">incident · architecture ·</text>
-  <text x="890" y="236" font-size="12.5" fill="#7c2d12" text-anchor="middle">runbook · til · question</text>
-  <text x="890" y="256" font-size="12.5" fill="#7c2d12" text-anchor="middle">tags: auth-service, eu, …</text>
-
-  <!-- Claude Q&A -->
-  <rect x="530" y="320" width="210" height="130" rx="12" fill="#ffedd5" stroke="#ea580c"/>
-  <text x="635" y="352" font-size="17" font-weight="600" fill="#7c2d12" text-anchor="middle">Claude: answer it</text>
-  <text x="635" y="376" font-size="13" fill="#7c2d12" text-anchor="middle">tool loop (max 6 turns)</text>
-  <text x="635" y="398" font-size="12.5" fill="#7c2d12" text-anchor="middle">search_entries</text>
-  <text x="635" y="416" font-size="12.5" fill="#7c2d12" text-anchor="middle">list_docs · read_doc</text>
-  <text x="635" y="436" font-size="12.5" fill="#7c2d12" text-anchor="middle">cites its sources</text>
-
-  <!-- knowledge folder -->
-  <rect x="790" y="320" width="200" height="130" rx="12" fill="#fef9c3" stroke="#ca8a04"/>
-  <text x="890" y="352" font-size="17" font-weight="600" fill="#713f12" text-anchor="middle">knowledge/</text>
-  <text x="890" y="376" font-size="12.5" fill="#713f12" text-anchor="middle">postmortems · runbooks</text>
-  <text x="890" y="396" font-size="12.5" fill="#713f12" text-anchor="middle">architecture overview</text>
-  <text x="890" y="416" font-size="12.5" fill="#713f12" text-anchor="middle">on-call guide</text>
-  <text x="890" y="436" font-size="12" fill="#713f12" text-anchor="middle">(read-only, no ../ paths)</text>
-
-  <!-- arrows: capture -->
-  <line x1="220" y1="235" x2="283" y2="235" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
-  <text x="250" y="226" font-size="13" font-weight="700" fill="#0f172a" text-anchor="middle">1</text>
-  <path d="M465,225 C500,225 500,200 528,200" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
-  <text x="500" y="198" font-size="13" font-weight="700" fill="#0f172a" text-anchor="middle">2</text>
-  <line x1="740" y1="190" x2="788" y2="190" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
-  <text x="764" y="182" font-size="13" font-weight="700" fill="#0f172a" text-anchor="middle">3</text>
-  <line x1="788" y1="230" x2="742" y2="230" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
-  <text x="764" y="250" font-size="13" font-weight="700" fill="#0f172a" text-anchor="middle">4</text>
-
-  <!-- arrows: question -->
-  <path d="M465,295 C500,295 500,385 528,385" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
-  <text x="488" y="350" font-size="13" font-weight="700" fill="#0f172a" text-anchor="middle">5</text>
-  <line x1="635" y1="318" x2="635" y2="272" stroke="#475569" stroke-width="2" marker-end="url(#a)" stroke-dasharray="5 3"/>
-  <line x1="740" y1="385" x2="788" y2="385" stroke="#475569" stroke-width="2" marker-end="url(#a)" stroke-dasharray="5 3"/>
-  <text x="652" y="300" font-size="12" fill="#475569">search</text>
-  <text x="746" y="376" font-size="12" fill="#475569">read</text>
-
-  <!-- reply -->
-  <path d="M530,440 L125,440 L125,352" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
-  <text x="330" y="432" font-size="13" font-weight="700" fill="#0f172a" text-anchor="middle">6  reply in thread</text>
-
-  <!-- steps -->
-  <g font-size="14" fill="#0f172a">
-    <text x="40" y="520"><tspan font-weight="700">1</tspan>  Engineer posts a finding or question in the channel</text>
-    <text x="40" y="546"><tspan font-weight="700">2</tspan>  Raw message saved before any AI call (nothing lost on API errors)</text>
-    <text x="40" y="572"><tspan font-weight="700">3</tspan>  Claude writes title, clean content, category, service tags</text>
-    <text x="40" y="598"><tspan font-weight="700">4</tspan>  Row updated, thread reply: "Saved as incident: …"</text>
-    <text x="560" y="520"><tspan font-weight="700">5</tspan>  If it is a question: Claude searches logged notes</text>
-    <text x="580" y="546">and reads runbooks/postmortems via tools</text>
-    <text x="560" y="572"><tspan font-weight="700">6</tspan>  Grounded answer + "Sources:" posted in the thread</text>
+  <g fill="#fff" stroke="#333" stroke-width="1.5">
+    <rect x="20" y="150" width="150" height="60" rx="3"/>
+    <rect x="280" y="140" width="160" height="80" rx="3"/>
+    <rect x="620" y="50" width="180" height="60" rx="3"/>
+    <rect x="620" y="150" width="180" height="60" rx="3"/>
+    <rect x="620" y="250" width="180" height="60" rx="3"/>
   </g>
+
+  <g text-anchor="middle">
+    <text x="95" y="176" font-size="14" font-weight="600" fill="#222">Slack channel</text>
+    <text x="95" y="195" font-size="12" fill="#666">#eng-knowledge-hub</text>
+
+    <text x="360" y="170" font-size="14" font-weight="600" fill="#222">bot.py</text>
+    <text x="360" y="189" font-size="12" fill="#666">Slack Bolt, Socket Mode</text>
+    <text x="360" y="205" font-size="12" fill="#666">runs the tools</text>
+
+    <text x="710" y="76" font-size="14" font-weight="600" fill="#222">Claude API</text>
+    <text x="710" y="95" font-size="12" fill="#666">Sonnet 5.5 by default</text>
+
+    <text x="710" y="176" font-size="14" font-weight="600" fill="#222">SQLite</text>
+    <text x="710" y="195" font-size="12" fill="#666">notes + FTS5 index</text>
+
+    <text x="710" y="276" font-size="14" font-weight="600" fill="#222">knowledge/</text>
+    <text x="710" y="295" font-size="12" fill="#666">runbooks, postmortems</text>
+  </g>
+
+  <g fill="none" stroke="#333" stroke-width="1.5" marker-end="url(#arrow)">
+    <line x1="170" y1="170" x2="278" y2="170"/>
+    <line x1="280" y1="190" x2="172" y2="190"/>
+    <path d="M440,180 H500 V80 H618"/>
+    <path d="M500,180 H618"/>
+    <path d="M500,180 V280 H618"/>
+  </g>
+
+  <g font-size="12" fill="#444">
+    <text x="225" y="163" text-anchor="middle">message</text>
+    <text x="225" y="206" text-anchor="middle">reply in thread</text>
+    <text x="510" y="73">classify, answer</text>
+    <text x="510" y="173">save, search</text>
+    <text x="510" y="273">read docs</text>
+  </g>
+
+  <text x="20" y="338" font-size="12" fill="#666">Claude never touches the database or files: it asks for a search or a doc, bot.py runs it and sends back the result.</text>
 </svg>
