@@ -1,8 +1,8 @@
-# SlackBrain: Engineering & Incident Knowledge Hub
+# SlackBrain: Data & BI Knowledge Hub
 
-A Slack bot that turns the findings engineers drop in Slack into a searchable knowledge base, and answers questions from it.
+A Slack bot for data and BI teams. It turns the fixes and tips people drop in Slack about Power BI, Power Automate and the data warehouse into a searchable knowledge base, and answers questions from it.
 
-Engineers post things like *"auth-service returned 502s during the EU rollout because `db.pool.max` was 20"* or *"staging migrations need `ANALYZE` afterwards"*. A few weeks later someone asks *"why did auth fail last month?"* and the answer is buried in scrollback. This bot files every message as it arrives and answers questions in the thread, citing the notes and runbooks it used.
+People post things like *"the Sales refresh failed because the gateway service account password was rotated"* or *"the SharePoint 'when a file is created' trigger doesn't fire on overwrite"*. A few weeks later someone asks *"why is my dashboard showing old numbers?"* and the answer is buried in scrollback. This bot files every message as it arrives and answers questions in the thread, citing the notes and docs it used.
 
 ![Architecture](docs/architecture.svg)
 
@@ -10,14 +10,14 @@ Engineers post things like *"auth-service returned 502s during the EU rollout be
 
 **1. Capture.** Every message in the hub channel is:
 1. saved raw to SQLite first (`status = pending`), so an API error never loses it;
-2. sent to Claude, which returns a title, cleaned content, a category and service tags as schema-validated JSON;
+2. sent to Claude, which returns a title, cleaned content, a category and tags (tool, report or flow, topic) as schema-validated JSON;
 3. updated in place (`status = processed`, or `failed` for later reprocessing) and confirmed in the thread:
-   > Saved as *incident*: auth-service 502s in EU rollout from low db.pool.max #auth-service #eu #rollout
+   > Saved as *incident*: Sales dashboard stale after gateway password rotation #power-bi #sales-dashboard #refresh #gateway
 
 | Category | Meaning |
 |---|---|
-| `incident` | something broke or degraded, with cause or fix |
-| `architecture` | a design decision or why the system is built a certain way |
+| `incident` | something broke or was wrong (failed refresh, stale numbers, broken flow), with cause or fix |
+| `definition` | how a metric is defined, which table is the source of truth, or a data model decision |
 | `runbook` | how to do or debug something |
 | `til` | a lesson learned, gotcha or tip |
 | `question` | someone wants an answer (triggers Q&A, below) |
@@ -37,16 +37,17 @@ The answer is posted in the thread and ends with a `Sources:` line.
 ```
 SlackBrain/
 ├── bot.py               Slack listener, storage, Claude filing + Q&A agent
-├── seed.py              loads 8 example engineer posts through the real pipeline
+├── seed.py              loads 8 example team posts through the real pipeline
 ├── knowledge/           team docs the agent can read
-│   ├── architecture-overview.md
-│   ├── on-call-guide.md
-│   ├── onboarding-checklist.md
-│   ├── postmortem-2026-11-eu-auth-502.md
-│   ├── runbook-gateway-5xx.md
-│   └── runbook-staging-db-migration.md
+│   ├── bi-support-guide.md
+│   ├── data-platform-overview.md
+│   ├── metric-definitions.md
+│   ├── postmortem-2026-11-sales-dashboard-stale.md
+│   ├── runbook-power-automate-flow-failures.md
+│   └── runbook-powerbi-refresh-failures.md
 ├── docs/
 │   └── architecture.svg
+├── deploy/              hosting on a Linux VM: setup, systemd service, daily backup, update
 ├── data/                SQLite database (git-ignored, created on start)
 ├── .claude/
 │   └── settings.json    blocks Claude Code from reading .env and data/
@@ -57,7 +58,7 @@ SlackBrain/
 ## Setup
 
 1. **Clone:** `git clone https://github.com/yugalrk/SlackBrain.git && cd SlackBrain`
-2. **Slack app:** enable Socket Mode; bot scopes `channels:history` and `chat:write`; subscribe to the bot event `message.channels`. Create a channel such as `#eng-knowledge-hub` and `/invite` the bot.
+2. **Slack app:** enable Socket Mode; bot scopes `channels:history` and `chat:write`; subscribe to the bot event `message.channels`. Create a channel such as `#data-bi-hub` and `/invite` the bot.
 3. **Config:** `cp .env.example .env` and fill in the Slack tokens, the channel ID and `ANTHROPIC_API_KEY`.
 4. **Run:**
    ```bash
@@ -68,19 +69,44 @@ SlackBrain/
 
 Model and effort are configurable in `.env` (`CLAUDE_MODEL`, default `claude-sonnet-5-5`; `CLAUDE_EFFORT`, default `medium`).
 
+## Host it free on Google Cloud
+
+The bot needs no public URL (Socket Mode only connects outwards), so one small always-on VM is enough.
+Google Cloud's free tier includes one **e2-micro** VM per month in `us-west1`, `us-central1` or `us-east1`.
+No Docker needed: `uv` installs Python 3.14 and the locked dependencies, and systemd keeps the bot running.
+
+1. **Account:** sign up at [cloud.google.com/free](https://cloud.google.com/free) (a card is needed for verification). Set a budget alert at $1 so any charge is noticed.
+2. **VM:** Compute Engine → Create instance: machine type **e2-micro**, one of the regions above, a Debian image, a **standard** persistent disk of up to 30 GB. No firewall changes are needed.
+3. **Set up:** click **SSH** on the VM, then run:
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/yugalrk/SlackBrain/main/deploy/setup.sh | sudo bash
+   ```
+4. **Tokens:** `sudo nano /opt/slackbrain/.env` and fill in the four values (the file is readable only by the bot's user).
+5. **Start:** `sudo systemctl enable --now slackbrain`. Optional seed: `cd /opt/slackbrain && sudo -u slackbrain .venv/bin/python seed.py`.
+6. **Stop any other copy** (for example on your laptop). Slack splits events between connected copies.
+
+| Task | Command |
+|---|---|
+| Watch the log | `sudo journalctl -u slackbrain -f` |
+| Restart | `sudo systemctl restart slackbrain` |
+| Deploy the latest code from GitHub | `sudo bash /opt/slackbrain/deploy/update.sh` |
+| Backups | daily at 03:30 to `/opt/slackbrain/backups/`, last 7 kept |
+
+Free-tier terms can change, and network traffic beyond the free allowance may cost a few cents. Check the billing page after the first month.
+
 ## Demo script
 
 Post these in the channel after seeding. Most answers need both logged notes and `knowledge/` docs:
 
 | Ask | Should combine |
 |---|---|
-| Why did auth fail during the EU rollout, and is it fully fixed? | incident note + postmortem (the CI check action item is still open) |
-| What should I watch out for when migrating staging? | migration runbook + `ANALYZE` TIL + "snapshot looks stuck" tip |
-| offers-service pods keep restarting after a deploy, what do I check? | OOMKilled incident note + 5xx runbook (503 section) + ConfigMap gotcha |
-| Has PayPay ever paid someone twice? | payouts note (only in Slack) + ADR-015 in the architecture overview |
-| Who do I page for a SEV1 on payouts? | on-call guide |
+| Why was the Sales dashboard showing old numbers last month, and is it fully fixed? | incident note + postmortem (the refresh-failure alert flow is still open) |
+| My refresh fails with "contains a duplicate value", what do I do? | refresh runbook + `dim_customer` TIL from the CRM merge |
+| Our Power Automate flow stopped working, what should I check? | flow runbook + "owner left" connections note + SharePoint trigger gotcha + 429 tip |
+| Why doesn't our Net Revenue match the Finance P&L? | Slack heads-up + metric definitions |
+| Who do I contact if the finance report is wrong during month-end? | support guide (P1, month-end freeze) |
 
-Then post a new finding (for example *"TIL redis 7.2 upgrade needs the new ACL config, old one is ignored silently"*) and ask about it right away.
+Then post a new finding (for example *"TIL the Regional sales report needs the RLS role re-assigned after republishing"*) and ask about it right away.
 
 ## Design choices
 
@@ -96,6 +122,6 @@ Then post a new finding (for example *"TIL redis 7.2 upgrade needs the new ACL c
 | SQLite, tags as JSON text | Postgres (e.g. Supabase) with `text[]` tags, service-role key server-side only |
 | FTS5 full-text search (no synonyms) | Hybrid search: full-text plus pgvector embeddings |
 | Claude calls inside the Slack handler | Background queue with retries, so bursts don't block event handling |
-| One channel | Several channels (`#incidents`, `#eng-til`), per-channel access rules |
+| One channel | Several channels (`#bi-support`, `#data-platform`), per-channel access rules |
 | Text only | File attachments (logs, screenshots, PDFs) processed into the hub |
 | Checked by hand | Eval set of real questions with expected sources, run on every prompt or model change |

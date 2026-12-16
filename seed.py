@@ -1,4 +1,4 @@
-"""Seed the knowledge hub with messages engineers 'posted' over the last weeks.
+"""Seed the knowledge hub with messages the data & BI team 'posted' over the last weeks.
 
 Runs each one through the same pipeline as a live Slack message
 (save raw -> Claude -> update row), so the demo starts with history.
@@ -7,19 +7,24 @@ Usage: uv run seed.py
 import bot
 
 SEED_MESSAGES = [
-    "auth-service 502s in the EU rollout were because db.pool.max was still 20 (copied from staging values). "
-    "bumped to 80 in values-eu.yaml, errors gone at 09:44",
-    "TIL after a migration on the offers db you MUST run ANALYZE.. we skipped it on staging 28 nov, "
-    "planner went to seq scans and the offers page timed out for ~20 min",
-    "3 dec: offers-service pods OOMKilled right after the recommender model bump to v2.3. raised memory "
-    "limit 1Gi -> 2Gi, smart_offers_v2 flag stays at 10% until we profile it",
-    "payouts heads up!! a retry in payouts-service generated a NEW Idempotency-Key and PayPay paid one "
-    "user twice (3000 yen). fix is PR #4812, always reuse the key on retries",
-    "if gateway shows 504s in EU but auth looks healthy, check eu-nat-1 connection count first. "
-    "we hit 52k yesterday during the push campaign",
-    "gotcha: kubectl rollout undo does NOT roll back configmaps, you have to re-apply the old one from git",
-    "update on ADR-014: redis session migration pushed to feb, blocked on redis cluster upgrade to 7.2 in eu-central",
-    "make db-snapshot for the offers db on staging takes ~6 min, it looks stuck but it isn't, don't ctrl-c it",
+    "sales dashboard was showing tuesday's numbers until thursday. scheduled refresh had been failing since IT "
+    "rotated the svc-pbi-gateway password on 12 nov. updated creds in dataset settings > data source credentials, "
+    "manual refresh ok at 10:20",
+    "TIL if a refresh fails with 'contains a duplicate value ... one side of a many-to-one relationship' check "
+    "dim_customer first. the CRM merge on 20 nov created duplicate customer_ids, we now dedupe in "
+    "rpt.vw_dim_customer with row_number()",
+    "power automate 'Daily KPI email' flow broke because its outlook + sharepoint connections belonged to someone "
+    "who left. rebuilt them on svc-automate. shared flows should always use the service account",
+    "heads up: our Net Revenue measure counts refunds by order date, finance counts them by refund date, so "
+    "month end numbers differ 1-3%. both are right, check metric definitions before escalating",
+    "Orders dataset refresh hit the 2h timeout on shared capacity after the 2024 backfill. turned on incremental "
+    "refresh (keep 5 years, refresh last 10 days), full refresh now takes 12 min",
+    "gotcha: sharepoint 'when a file is created' trigger does NOT fire when someone overwrites the existing file. "
+    "the finance forecast upload flow needs 'when a file is created or modified'",
+    "update on DEC-004: moving the inventory report from directquery to import is pushed to january, the nightly "
+    "load still finishes after 6am too often",
+    "flows calling the warehouse API get 429s when the apply to each runs in parallel. set concurrency control "
+    "to 1 on the loop and it's fine",
 ]
 
 if __name__ == "__main__":

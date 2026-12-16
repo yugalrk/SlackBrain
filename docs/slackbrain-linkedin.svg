@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 1200 1200" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <rect width="1200" height="1200" fill="#F7F5F2"/>
+
+  <!-- headline -->
+  <text x="80" y="150" font-size="18" font-weight="700" fill="#4A154B" letter-spacing="3">SLACKBRAIN</text>
+  <text x="80" y="250" font-size="80" font-weight="700" fill="#111">Your team's knowledge,</text>
+  <text x="80" y="335" font-size="80" font-weight="700" fill="#4A154B">remembered.</text>
+
+  <!-- steps -->
+  <line x1="130" y1="430" x2="1030" y2="430" stroke="#DCCFDC" stroke-width="3"/>
+  <g fill="none" stroke="#4A154B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M276,422 L284,430 L276,438"/>
+    <path d="M576,422 L584,430 L576,438"/>
+    <path d="M876,422 L884,430 L876,438"/>
+  </g>
+  <g stroke="#4A154B" stroke-width="2.5">
+    <circle cx="130" cy="430" r="28" fill="#fff"/>
+    <circle cx="430" cy="430" r="28" fill="#fff"/>
+    <circle cx="730" cy="430" r="28" fill="#fff"/>
+    <circle cx="1030" cy="430" r="28" fill="#4A154B"/>
+  </g>
+  <g font-size="22" font-weight="700" text-anchor="middle">
+    <text x="130" y="438" fill="#4A154B">1</text>
+    <text x="430" y="438" fill="#4A154B">2</text>
+    <text x="730" y="438" fill="#4A154B">3</text>
+    <text x="1030" y="438" fill="#fff">4</text>
+  </g>
+  <g font-size="24" font-weight="700" text-anchor="middle">
+    <text x="130" y="497" fill="#111">Post</text>
+    <text x="430" y="497" fill="#111">File</text>
+    <text x="730" y="497" fill="#111">Ask</text>
+    <text x="1030" y="497" fill="#4A154B">Answer</text>
+  </g>
+
+  <!-- slack thread -->
+  <rect x="80" y="550" width="1040" height="480" rx="18" fill="#fff" stroke="#E3DFD8" stroke-width="1.5"/>
+  <text x="124" y="607" font-size="24" font-weight="700" fill="#111"># data-bi-hub</text>
+  <line x1="80" y1="640" x2="1120" y2="640" stroke="#EEEAE4" stroke-width="1.5"/>
+
+  <circle cx="162" cy="712" r="28" fill="#E0A33A"/>
+  <text x="162" y="719" font-size="20" font-weight="700" fill="#fff" text-anchor="middle">U1</text>
+  <text x="214" y="700" font-size="24" font-weight="700" fill="#111">User1</text>
+  <text x="290" y="700" font-size="17" fill="#999">9:02 AM</text>
+  <text x="214" y="740" font-size="24" fill="#222">Sales dashboard shows yesterday's numbers. Seen this before?</text>
+
+  <rect x="134" y="790" width="56" height="56" rx="12" fill="#4A154B"/>
+  <text x="162" y="826" font-size="20" font-weight="700" fill="#fff" text-anchor="middle">SB</text>
+  <text x="214" y="812" font-size="24" font-weight="700" fill="#111">SlackBrain</text>
+  <rect x="350" y="793" width="46" height="24" rx="5" fill="#EEEAE4"/>
+  <text x="373" y="810" font-size="13" font-weight="700" fill="#777" text-anchor="middle">APP</text>
+  <text x="408" y="812" font-size="17" fill="#999">9:02 AM</text>
+  <g font-size="24" fill="#222">
+    <text x="214" y="852">Yes, on 12 Nov. The gateway password was rotated,</text>
+    <text x="214" y="886">so the refresh failed. Update the credentials and refresh.</text>
+  </g>
+
+  <g font-size="18" font-weight="600" fill="#4A154B" text-anchor="middle">
+    <rect x="214" y="930" width="205" height="40" rx="20" fill="#F1E9F1"/>
+    <text x="316" y="956">Slack fix · 12 Nov</text>
+    <rect x="429" y="930" width="135" height="40" rx="20" fill="#F1E9F1"/>
+    <text x="496" y="956">Postmortem</text>
+    <rect x="574" y="930" width="180" height="40" rx="20" fill="#F1E9F1"/>
+    <text x="664" y="956">Refresh runbook</text>
+  </g>
+
+  <!-- footer -->
+  <text x="80" y="1120" font-size="18" fill="#888">Python · Slack Bolt · Claude · SQLite</text>
+  <text x="1120" y="1120" font-size="18" fill="#888" text-anchor="end">github.com/yugalrk/SlackBrain</text>
+</svg>

@@ -38,15 +38,15 @@ CLAUDE_EFFORT = os.getenv("CLAUDE_EFFORT", "medium")  # low | medium | high | xh
 if CLAUDE_EFFORT not in {"low", "medium", "high", "xhigh", "max"}:
     sys.exit(f"CLAUDE_EFFORT must be low/medium/high/xhigh/max, got {CLAUDE_EFFORT!r}")
 
-# Engineering & Incident Knowledge Hub: what a captured message can be.
+# Data & BI Knowledge Hub: what a captured message can be.
 # "question" is not stored knowledge; it routes the message to the Q&A agent.
-CATEGORIES = ["incident", "architecture", "runbook", "til", "question"]
+CATEGORIES = ["incident", "definition", "runbook", "til", "question"]
 
 CHANNEL_ID = os.environ["SLACK_CHANNEL_ID"]
 app = App(token=os.environ["SLACK_BOT_TOKEN"])
 claude = anthropic.Anthropic()
 BASE_DIR = Path(__file__).resolve().parent
-DB_PATH = Path(os.getenv("DB_PATH", BASE_DIR / "data" / "eng-hub.db"))
+DB_PATH = Path(os.getenv("DB_PATH", BASE_DIR / "data" / "data-hub.db"))
 DB_PATH.parent.mkdir(parents=True, exist_ok=True)
 db = sqlite3.connect(DB_PATH, check_same_thread=False)
 _cat_list = ",".join(f"'{c}'" for c in CATEGORIES)
@@ -121,15 +121,19 @@ def save_raw(ts: str, user: str, raw: str, cleaned: str, channel: str = "") -> b
 
 
 PROCESS_SYSTEM = (
-    "You file engineers' Slack messages into the team's Engineering & Incident Knowledge Hub. "
-    "For each message: write a short searchable title (max ~8 words, name the service and "
-    "symptom); rewrite the content cleanly (fix typos, keep every technical detail: numbers, "
-    "config keys, commands, error codes, links; don't add facts); pick exactly one category; "
-    "give 2 to 5 short lowercase tags (service names like auth-service, tech like postgres or "
-    "redis, environment like staging or eu, plus a topic like rollout or migration).\n"
+    "You file a data & BI team's Slack messages into their Data & BI Knowledge Hub "
+    "(Power BI, Power Automate, the data warehouse and its pipelines). "
+    "For each message: write a short searchable title (max ~8 words, name the report, dataset "
+    "or flow and the symptom); rewrite the content cleanly (fix typos, keep every technical "
+    "detail: numbers, error messages, table and column names, DAX, settings, links; don't add "
+    "facts); pick exactly one category; give 2 to 5 short lowercase tags (the tool like "
+    "power-bi or power-automate, the report, dataset, table or flow like sales-dashboard or "
+    "dim-customer, plus a topic like refresh, gateway, dax, data-quality or connections).\n"
     "Categories:\n"
-    "- incident: something broke or degraded (outage, errors, latency), with cause or fix\n"
-    "- architecture: a design decision, system structure, or why something is built a way\n"
+    "- incident: something broke or was wrong (failed refresh, stale or wrong numbers, broken "
+    "flow), with cause or fix\n"
+    "- definition: how a metric or field is defined, which table is the source of truth, or a "
+    "design decision about the data model or reports\n"
     "- runbook: how to do or debug something, step by step or a check to run\n"
     "- til: a lesson learned, gotcha, or tip worth remembering\n"
     "- question: the person is asking something and wants an answer"
@@ -205,13 +209,15 @@ DOCS_DIR = BASE_DIR / "knowledge"
 MAX_TOOL_TURNS = 6
 
 ANSWER_SYSTEM = (
-    "You are the on-call assistant for an engineering team's Incident & Knowledge Hub. "
-    "Sources: notes engineers logged in Slack (search_entries: incidents, architecture "
-    "decisions, runbook tips, TILs) and the team's knowledge/ folder (list_docs, read_doc: "
-    "postmortems, runbooks, architecture overview, on-call guide). Search the notes and "
-    "read the relevant docs before answering; they are connected, so follow leads across "
-    "them (service names, error codes, config keys, dates). Lead with the direct answer, "
-    "then concrete steps or checks (commands, config values, dashboards) when relevant. "
+    "You are the support assistant for a data & BI team's Knowledge Hub (Power BI, Power "
+    "Automate, the data warehouse). Sources: notes the team logged in Slack (search_entries: "
+    "incidents, metric definitions, runbook tips, TILs) and the team's knowledge/ folder "
+    "(list_docs, read_doc: data platform overview, metric definitions, runbooks, postmortems, "
+    "support guide). Search the notes and read the relevant docs before answering; they are "
+    "connected, so follow leads across them (report, dataset, table and flow names, error "
+    "messages, decision IDs, dates). Lead with the direct answer, then concrete steps or "
+    "checks (settings to change, queries, where to look in Power BI or Power Automate) when "
+    "relevant. "
     "Answer briefly in Slack "
     "mrkdwn: *bold* with single asterisks, bullet lists with '•'; no tables or headings. End with a 'Sources:' line naming the notes (by title) "
     "and doc files you used. If nothing relevant is found, say so plainly; don't invent facts."
@@ -224,14 +230,14 @@ QA_TOOLS = [
                        "Matches any of the words in `query`, including other forms of a word "
                        "(migrating finds migration); rare words and title/tag matches rank "
                        "highest. Put \"exact phrases\" in double quotes; joined tokens like "
-                       "auth-service or db.pool.max are matched as phrases. Synonyms are NOT "
+                       "svc-pbi-gateway or rpt.vw_dim_customer are matched as phrases. Synonyms are NOT "
                        "matched, so if results are thin, search again with other words. "
                        "Optionally filter by category or tag. Returns up to 10 notes, best "
                        "first. Use an empty query with a category or tag to list the newest notes.",
         "input_schema": {
             "type": "object",
             "properties": {
-                "query": {"type": "string", "description": "keywords, e.g. 'japan payout'"},
+                "query": {"type": "string", "description": "keywords, e.g. 'sales refresh failed'"},
                 "category": {"type": "string", "enum": CATEGORIES},
                 "tag": {"type": "string", "description": "a single lowercase tag"},
             },
@@ -245,7 +251,7 @@ QA_TOOLS = [
     },
     {
         "name": "read_doc",
-        "description": "Read one file from knowledge/ by its file name, e.g. 'on-call-guide.md'.",
+        "description": "Read one file from knowledge/ by its file name, e.g. 'metric-definitions.md'.",
         "input_schema": {
             "type": "object",
             "properties": {"filename": {"type": "string"}},
@@ -268,7 +274,7 @@ BM25_WEIGHTS = "10.0, 4.0, 1.0, 6.0"
 
 def fts_query(query: str) -> str:
     """Turn free text into a safe FTS5 query: terms ORed together, best matches ranked first.
-    "quoted text" and joined tokens (auth-service, db.pool.max, values-eu.yaml) become
+    "quoted text" and joined tokens (svc-pbi-gateway, rpt.vw_dim_customer) become
     exact phrases; every term is quoted, so user text can't inject FTS5 syntax."""
     terms: list[str] = []
     phrases = re.findall(r'"([^"]*)"', query)
