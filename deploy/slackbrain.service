@@ -1,0 +1,24 @@
+[Unit]
+Description=SlackBrain Slack bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=slackbrain
+Group=slackbrain
+WorkingDirectory=/opt/slackbrain
+# bot.py reads .env from this folder and stores the database in data/
+ExecStart=/opt/slackbrain/.venv/bin/python bot.py
+Environment=PYTHONUNBUFFERED=1
+Restart=always
+RestartSec=5
+
+# hardening: the bot may only write to its data folder
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/slackbrain/data
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

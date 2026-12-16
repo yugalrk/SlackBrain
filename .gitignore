@@ -10,6 +10,7 @@ secrets*.json
 
 # local data (SQLite knowledge store, incl. -journal/-wal/-shm sidecars)
 data/
+backups/
 
 # logs (may contain raw Slack message text)
 *.log

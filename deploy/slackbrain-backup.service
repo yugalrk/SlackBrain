@@ -1,0 +1,8 @@
+[Unit]
+Description=SlackBrain database backup
+
+[Service]
+Type=oneshot
+User=slackbrain
+Group=slackbrain
+ExecStart=/bin/bash /opt/slackbrain/deploy/backup.sh
